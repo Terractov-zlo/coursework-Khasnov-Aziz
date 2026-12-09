@@ -1,0 +1,7 @@
+node_modules
+.local
+coverage
+docs/jest-*.json
+docs/dependency-audit.json
+package-lock.json
+public/assets
