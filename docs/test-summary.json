@@ -1,0 +1,11 @@
+{
+  "stage": "complete",
+  "success": true,
+  "executedAt": "2026-12-09T01:34:55.885Z",
+  "node": "v24.21.0",
+  "unit": 21,
+  "integration": 52,
+  "total": 73,
+  "failed": 0,
+  "database": "PostgreSQL 17"
+}

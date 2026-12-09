@@ -1,0 +1,24 @@
+[Unit]
+Description=Khasanov Internet Shop API
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=internet-shop
+Group=internet-shop
+WorkingDirectory=/srv/internet-shop/current
+EnvironmentFile=/etc/internet-shop.env
+ExecStart=/usr/bin/node src/server.js
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15
+KillSignal=SIGTERM
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

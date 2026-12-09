@@ -1,0 +1,474 @@
+[
+  {
+    "method": "GET",
+    "url": "/api/health",
+    "purpose": "Готовность API и PostgreSQL",
+    "access": "guest / user / admin",
+    "body": null,
+    "response": {
+      "status": "ok",
+      "service": "internet-shop-api"
+    },
+    "status": 200,
+    "parameters": "Нет",
+    "errors": "429, 500"
+  },
+  {
+    "method": "POST",
+    "url": "/api/auth/register",
+    "purpose": "Регистрация покупателя",
+    "access": "guest / user / admin",
+    "body": {
+      "name": "Покупатель",
+      "email": "new@example.test",
+      "password": "<PASSWORD_MIN_10_CHARACTERS>"
+    },
+    "response": {
+      "data": {
+        "id": "11111111-1111-4111-8111-111111111111",
+        "email": "customer@example.test",
+        "name": "Покупатель",
+        "role": "user"
+      }
+    },
+    "status": 201,
+    "parameters": "Имя до 100, email до 254, пароль 10-128 символов; неизвестные поля запрещены",
+    "errors": "400, 409, 429, 500"
+  },
+  {
+    "method": "POST",
+    "url": "/api/auth/login",
+    "purpose": "Вход и создание сеанса",
+    "access": "guest / user / admin",
+    "body": {
+      "email": "customer@example.test",
+      "password": "<LOCAL_PASSWORD>"
+    },
+    "response": {
+      "accessToken": "<JWT>",
+      "tokenType": "Bearer",
+      "expiresIn": 3600,
+      "user": {
+        "id": "11111111-1111-4111-8111-111111111111",
+        "email": "customer@example.test",
+        "name": "Покупатель",
+        "role": "user"
+      }
+    },
+    "status": 200,
+    "parameters": "Нормализованный email и пароль",
+    "errors": "400, 401, 429, 500"
+  },
+  {
+    "method": "GET",
+    "url": "/api/auth/me",
+    "purpose": "Текущий пользователь",
+    "access": "user / admin",
+    "body": null,
+    "response": {
+      "data": {
+        "id": "11111111-1111-4111-8111-111111111111",
+        "email": "customer@example.test",
+        "name": "Покупатель",
+        "role": "user"
+      }
+    },
+    "status": 200,
+    "parameters": "Нет",
+    "errors": "400, 401, 403, 404, 500"
+  },
+  {
+    "method": "POST",
+    "url": "/api/auth/logout",
+    "purpose": "Завершение сеанса и отзыв текущего JWT",
+    "access": "user / admin",
+    "body": null,
+    "response": {
+      "data": {
+        "loggedOut": true
+      }
+    },
+    "status": 200,
+    "parameters": "Нет",
+    "errors": "400, 401, 403, 404, 500"
+  },
+  {
+    "method": "GET",
+    "url": "/api/categories",
+    "purpose": "Категории каталога",
+    "access": "guest / user / admin",
+    "body": null,
+    "response": {
+      "data": [
+        {
+          "id": "22222222-2222-4222-8222-222222222222",
+          "name": "Звук",
+          "slug": "audio"
+        }
+      ]
+    },
+    "status": 200,
+    "parameters": "Нет",
+    "errors": "403 (CORS), 429, 500"
+  },
+  {
+    "method": "GET",
+    "url": "/api/products",
+    "purpose": "Каталог с поиском, фильтрами и пагинацией",
+    "access": "guest / user / admin",
+    "body": null,
+    "response": {
+      "data": [
+        {
+          "id": "33333333-3333-4333-8333-333333333333",
+          "name": "Тихий звук",
+          "description": "Беспроводные наушники",
+          "priceCents": 2490000,
+          "stock": 18,
+          "categoryId": "22222222-2222-4222-8222-222222222222",
+          "category": {
+            "id": "22222222-2222-4222-8222-222222222222",
+            "name": "Звук",
+            "slug": "audio"
+          },
+          "active": true,
+          "imageId": null,
+          "imageUrl": "/assets/headphones.svg",
+          "illustration": "headphones",
+          "createdAt": "2026-12-09T00:00:00.000Z",
+          "updatedAt": "2026-12-09T00:00:00.000Z"
+        }
+      ],
+      "pagination": {
+        "page": 1,
+        "limit": 12,
+        "total": 1,
+        "pages": 1
+      }
+    },
+    "status": 200,
+    "parameters": "Query: q до 100 символов; category — slug; sort: new / price_asc / price_desc / name; min,max — цена в тиынах; page 1-10000; limit 1-60 (по умолчанию 12). Неизвестные фильтры запрещены.",
+    "errors": "400, 403, 429, 500"
+  },
+  {
+    "method": "GET",
+    "url": "/api/products/:id",
+    "purpose": "Карточка активного товара и категория",
+    "access": "guest / user / admin",
+    "body": null,
+    "response": {
+      "data": {
+        "id": "33333333-3333-4333-8333-333333333333",
+        "name": "Тихий звук",
+        "description": "Беспроводные наушники",
+        "priceCents": 2490000,
+        "stock": 18,
+        "categoryId": "22222222-2222-4222-8222-222222222222",
+        "category": {
+          "id": "22222222-2222-4222-8222-222222222222",
+          "name": "Звук",
+          "slug": "audio"
+        },
+        "active": true,
+        "imageId": null,
+        "imageUrl": "/assets/headphones.svg",
+        "illustration": "headphones",
+        "createdAt": "2026-12-09T00:00:00.000Z",
+        "updatedAt": "2026-12-09T00:00:00.000Z"
+      }
+    },
+    "status": 200,
+    "parameters": "Path: UUID id",
+    "errors": "400, 404, 429, 500"
+  },
+  {
+    "method": "GET",
+    "url": "/api/images/:id",
+    "purpose": "Получение сохранённого изображения",
+    "access": "guest / user / admin",
+    "body": null,
+    "response": "Бинарное изображение: Content-Type: image/webp; Content-Disposition: inline; filename=\"<UUID>.webp\"",
+    "status": 200,
+    "parameters": "Path: UUID id; файл доступен без токена для отображения каталога",
+    "errors": "400, 404, 429, 500"
+  },
+  {
+    "method": "GET",
+    "url": "/api/orders",
+    "purpose": "Последние 100 заказов: свои для user, все для admin",
+    "access": "user / admin",
+    "body": null,
+    "response": {
+      "data": [
+        {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "userId": "11111111-1111-4111-8111-111111111111",
+          "status": "NEW",
+          "totalCents": 2490000,
+          "recipient": "Учебный покупатель",
+          "phone": "+77000000000",
+          "address": "Учебный адрес",
+          "items": [
+            {
+              "productId": "33333333-3333-4333-8333-333333333333",
+              "name": "Тихий звук",
+              "quantity": 1,
+              "priceCents": 2490000
+            }
+          ],
+          "createdAt": "2026-12-09T00:00:00.000Z"
+        }
+      ]
+    },
+    "status": 200,
+    "parameters": "Сортировка по createdAt, сначала новые",
+    "errors": "400, 401, 403, 404, 500"
+  },
+  {
+    "method": "GET",
+    "url": "/api/orders/:id",
+    "purpose": "Один доступный заказ со строками",
+    "access": "user / admin",
+    "body": null,
+    "response": {
+      "data": {
+        "id": "11111111-1111-4111-8111-111111111111",
+        "userId": "11111111-1111-4111-8111-111111111111",
+        "status": "NEW",
+        "totalCents": 2490000,
+        "recipient": "Учебный покупатель",
+        "phone": "+77000000000",
+        "address": "Учебный адрес",
+        "items": [
+          {
+            "productId": "33333333-3333-4333-8333-333333333333",
+            "name": "Тихий звук",
+            "quantity": 1,
+            "priceCents": 2490000
+          }
+        ],
+        "createdAt": "2026-12-09T00:00:00.000Z"
+      }
+    },
+    "status": 200,
+    "parameters": "Path: UUID id; чужой заказ для user возвращает 404",
+    "errors": "400, 401, 403, 404, 500"
+  },
+  {
+    "method": "POST",
+    "url": "/api/orders",
+    "purpose": "Создание заказа с серверной ценой и проверкой остатков",
+    "access": "user / admin",
+    "body": {
+      "clientKey": "11111111-1111-4111-8111-111111111111",
+      "recipient": "Учебный покупатель",
+      "phone": "+77000000000",
+      "address": "Учебный адрес",
+      "items": [
+        {
+          "productId": "33333333-3333-4333-8333-333333333333",
+          "quantity": 1
+        }
+      ]
+    },
+    "response": {
+      "data": {
+        "id": "11111111-1111-4111-8111-111111111111",
+        "userId": "11111111-1111-4111-8111-111111111111",
+        "status": "NEW",
+        "totalCents": 2490000,
+        "recipient": "Учебный покупатель",
+        "phone": "+77000000000",
+        "address": "Учебный адрес",
+        "items": [
+          {
+            "productId": "33333333-3333-4333-8333-333333333333",
+            "name": "Тихий звук",
+            "quantity": 1,
+            "priceCents": 2490000
+          }
+        ],
+        "createdAt": "2026-12-09T00:00:00.000Z"
+      }
+    },
+    "status": 201,
+    "parameters": "clientKey — новый UUID; 1-50 строк, quantity 1-99. Повтор того же clientKey и тела возвращает тот же заказ с 200. Изменённое тело с прежним ключом — 409.",
+    "errors": "400, 401, 404, 409, 429, 500"
+  },
+  {
+    "method": "GET",
+    "url": "/api/admin/products",
+    "purpose": "Управление каталогом",
+    "access": "admin",
+    "body": null,
+    "response": {
+      "data": [
+        {
+          "id": "33333333-3333-4333-8333-333333333333",
+          "name": "Тихий звук",
+          "description": "Беспроводные наушники",
+          "priceCents": 2490000,
+          "stock": 18,
+          "categoryId": "22222222-2222-4222-8222-222222222222",
+          "category": {
+            "id": "22222222-2222-4222-8222-222222222222",
+            "name": "Звук",
+            "slug": "audio"
+          },
+          "active": true,
+          "imageId": null,
+          "imageUrl": "/assets/headphones.svg",
+          "illustration": "headphones",
+          "createdAt": "2026-12-09T00:00:00.000Z",
+          "updatedAt": "2026-12-09T00:00:00.000Z"
+        }
+      ],
+      "pagination": {
+        "page": 1,
+        "limit": 12,
+        "total": 1,
+        "pages": 1
+      }
+    },
+    "status": 200,
+    "parameters": "Query: q до 100 символов; category — slug; sort: new / price_asc / price_desc / name; min,max — цена в тиынах; page 1-10000; limit 1-60 (по умолчанию 12). Неизвестные фильтры запрещены. all=1 включает скрытые товары.",
+    "errors": "400, 401, 403, 404, 500"
+  },
+  {
+    "method": "GET",
+    "url": "/api/admin/products/:id",
+    "purpose": "Активная или скрытая карточка для редактирования",
+    "access": "admin",
+    "body": null,
+    "response": {
+      "data": {
+        "id": "33333333-3333-4333-8333-333333333333",
+        "name": "Тихий звук",
+        "description": "Беспроводные наушники",
+        "priceCents": 2490000,
+        "stock": 18,
+        "categoryId": "22222222-2222-4222-8222-222222222222",
+        "category": {
+          "id": "22222222-2222-4222-8222-222222222222",
+          "name": "Звук",
+          "slug": "audio"
+        },
+        "active": true,
+        "imageId": null,
+        "imageUrl": "/assets/headphones.svg",
+        "illustration": "headphones",
+        "createdAt": "2026-12-09T00:00:00.000Z",
+        "updatedAt": "2026-12-09T00:00:00.000Z"
+      }
+    },
+    "status": 200,
+    "parameters": "Path: UUID id",
+    "errors": "400, 401, 403, 404, 500"
+  },
+  {
+    "method": "POST",
+    "url": "/api/admin/products",
+    "purpose": "Создание товара",
+    "access": "admin",
+    "body": {
+      "name": "Тихий звук",
+      "description": "Беспроводные наушники",
+      "priceCents": 2490000,
+      "stock": 18,
+      "categoryId": "22222222-2222-4222-8222-222222222222"
+    },
+    "response": {
+      "data": {
+        "id": "33333333-3333-4333-8333-333333333333",
+        "name": "Тихий звук",
+        "description": "Беспроводные наушники",
+        "priceCents": 2490000,
+        "stock": 18,
+        "categoryId": "22222222-2222-4222-8222-222222222222",
+        "category": {
+          "id": "22222222-2222-4222-8222-222222222222",
+          "name": "Звук",
+          "slug": "audio"
+        },
+        "active": true,
+        "imageId": null,
+        "imageUrl": "/assets/headphones.svg",
+        "illustration": "headphones",
+        "createdAt": "2026-12-09T00:00:00.000Z",
+        "updatedAt": "2026-12-09T00:00:00.000Z"
+      }
+    },
+    "status": 201,
+    "parameters": "priceCents — целое 1-100000000; stock 0-100000; существующий categoryId; необязательный imageId и illustration",
+    "errors": "400, 401, 403, 404, 409, 429, 500"
+  },
+  {
+    "method": "PATCH",
+    "url": "/api/admin/products/:id",
+    "purpose": "Частичное изменение или восстановление товара",
+    "access": "admin",
+    "body": {
+      "priceCents": 2590000,
+      "stock": 20,
+      "active": true
+    },
+    "response": {
+      "data": {
+        "id": "33333333-3333-4333-8333-333333333333",
+        "name": "Тихий звук",
+        "description": "Беспроводные наушники",
+        "priceCents": 2590000,
+        "stock": 20,
+        "categoryId": "22222222-2222-4222-8222-222222222222",
+        "category": {
+          "id": "22222222-2222-4222-8222-222222222222",
+          "name": "Звук",
+          "slug": "audio"
+        },
+        "active": true,
+        "imageId": null,
+        "imageUrl": "/assets/headphones.svg",
+        "illustration": "headphones",
+        "createdAt": "2026-12-09T00:00:00.000Z",
+        "updatedAt": "2026-12-09T00:00:00.000Z"
+      }
+    },
+    "status": 200,
+    "parameters": "Path: UUID id; минимум одно поле; name, description, priceCents, stock, categoryId, imageId, active",
+    "errors": "400, 401, 403, 404, 500"
+  },
+  {
+    "method": "DELETE",
+    "url": "/api/admin/products/:id",
+    "purpose": "Скрытие товара с сохранением истории заказов",
+    "access": "admin",
+    "body": null,
+    "response": {
+      "data": {
+        "deleted": true
+      }
+    },
+    "status": 200,
+    "parameters": "Path: UUID id; физическое удаление не применяется",
+    "errors": "400, 401, 403, 404, 500"
+  },
+  {
+    "method": "POST",
+    "url": "/api/admin/images",
+    "purpose": "Безопасная загрузка изображения",
+    "access": "admin",
+    "body": "multipart/form-data, единственное поле image; JPEG, PNG или WebP, до 2 МБ",
+    "response": {
+      "data": {
+        "id": "11111111-1111-4111-8111-111111111111",
+        "filename": "11111111-1111-4111-8111-111111111111.webp",
+        "width": 1000,
+        "height": 700,
+        "url": "/api/images/11111111-1111-4111-8111-111111111111"
+      }
+    },
+    "status": 201,
+    "parameters": "Изображение декодируется, ограничивается по пикселям, пересохраняется в WebP; имя задаёт сервер",
+    "errors": "400, 401, 403, 413, 429, 500"
+  }
+]

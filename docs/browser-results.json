@@ -1,0 +1,80 @@
+{
+  "executedAt": "2026-12-09T01:41:15.570Z",
+  "base": "http://127.0.0.1:3100",
+  "passed": true,
+  "records": [
+    {
+      "action": "catalog",
+      "passed": true
+    },
+    {
+      "name": "01-catalog",
+      "action": "screenshot"
+    },
+    {
+      "action": "category-filter",
+      "passed": true
+    },
+    {
+      "action": "search",
+      "passed": true
+    },
+    {
+      "name": "03-product",
+      "action": "screenshot"
+    },
+    {
+      "name": "04-cart",
+      "action": "screenshot"
+    },
+    {
+      "action": "cart",
+      "passed": true
+    },
+    {
+      "action": "registration-and-login",
+      "passed": true
+    },
+    {
+      "name": "05-checkout",
+      "action": "screenshot"
+    },
+    {
+      "name": "06-orders",
+      "action": "screenshot"
+    },
+    {
+      "action": "checkout-and-orders",
+      "passed": true
+    },
+    {
+      "action": "logout",
+      "passed": true
+    },
+    {
+      "name": "02-mobile",
+      "action": "screenshot"
+    },
+    {
+      "action": "mobile-layout",
+      "passed": true
+    },
+    {
+      "name": "07-admin",
+      "action": "screenshot"
+    },
+    {
+      "action": "admin-create-and-upload",
+      "passed": true
+    },
+    {
+      "action": "admin-edit",
+      "passed": true
+    },
+    {
+      "action": "admin-delete",
+      "passed": true
+    }
+  ],
+  "consoleErrors": []
+}

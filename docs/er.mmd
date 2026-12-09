@@ -1,0 +1,55 @@
+erDiagram
+  User ||--o{ Session : authenticates
+  User ||--o{ Order : places
+  Category ||--o{ Product : contains
+  ImageAsset o|--o{ Product : illustrates
+  Product ||--o{ OrderItem : referenced_by
+  Order ||--|{ OrderItem : contains
+  User {
+    uuid id PK
+    string email UK
+    string name
+    string passwordHash
+    Role role
+  }
+  Session {
+    uuid id PK
+    uuid userId FK
+    datetime expiresAt
+  }
+  Category {
+    uuid id PK
+    string name UK
+    string slug UK
+  }
+  Product {
+    uuid id PK
+    uuid categoryId FK
+    uuid imageId FK
+    string name
+    int priceCents
+    int stock
+    boolean active
+  }
+  ImageAsset {
+    uuid id PK
+    string filename UK
+    bytes bytes
+    string mime
+  }
+  Order {
+    uuid id PK
+    uuid userId FK
+    uuid clientKey
+    string fingerprint
+    int totalCents
+    OrderStatus status
+  }
+  OrderItem {
+    uuid id PK
+    uuid orderId FK
+    uuid productId FK
+    string name
+    int priceCents
+    int quantity
+  }

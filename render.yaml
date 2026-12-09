@@ -1,0 +1,41 @@
+services:
+  - type: web
+    name: khasanov-internet-shop
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --include=dev && npm run db:generate
+    startCommand: node scripts/start-deploy.js
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: NODE_VERSION
+        value: 24.21.0
+      - key: TRUST_PROXY
+        value: '1'
+      - key: DATABASE_URL
+        fromDatabase:
+          name: khasanov-shop-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SEED_ADMIN_EMAIL
+        value: admin@example.test
+      - key: SEED_ADMIN_PASSWORD
+        generateValue: true
+      - key: SEED_USER_EMAIL
+        value: customer@example.test
+      - key: SEED_USER_PASSWORD
+        generateValue: true
+databases:
+  - name: khasanov-shop-db
+    plan: free
+    region: frankfurt
+    databaseName: internet_shop
+    user: shop
+    postgresMajorVersion: '17'
+    ipAllowList: []
