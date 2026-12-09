@@ -36,10 +36,16 @@ try {
                     $first = $document.Range($row.Range.Start, ($row.Range.Start + 1))
                     $last = $document.Range(($row.Range.End - 1), $row.Range.End)
                     $rows += [pscustomobject]@{startPage=$first.Information(3); endPage=$last.Information(3)}
-                    if ($null -eq $bodyTextX -and $row.Cells.Count -gt 1 -and $row.Cells.Item(1).Range.ParagraphFormat.Alignment -eq 0) {
-                        $bodyCell=$row.Cells.Item(1)
-                        $bodyText=$document.Range($bodyCell.Range.Start,($bodyCell.Range.Start+1))
-                        $bodyTextX=$bodyText.Information(5)
+                    if ($null -eq $bodyTextX -and $row.Cells.Count -gt 1) {
+                        $precedingWidth=0
+                        foreach ($bodyCell in $row.Cells) {
+                            if ($bodyCell.Range.ParagraphFormat.Alignment -eq 0) {
+                                $bodyText=$document.Range($bodyCell.Range.Start,($bodyCell.Range.Start+1))
+                                $bodyTextX=$bodyText.Information(5)-$precedingWidth
+                                break
+                            }
+                            $precedingWidth+=$bodyCell.Width
+                        }
                     }
                 }
                 $caption = $document.Range(($table.Range.Start - 2), ($table.Range.Start - 1))

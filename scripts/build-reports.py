@@ -82,6 +82,27 @@ class Report:
   p=self.d.add_paragraph();p.paragraph_format.first_line_indent=Cm(0);f=OxmlElement('w:fldSimple');f.set(qn('w:instr'),'TOC \\o "1-2" \\h \\z \\u');p._p.append(f)
  def table(self,title,headers,rows,widths=None,note=None):
   self.tables+=1
+  headers=list(headers);rows=[list(row) for row in rows]
+  weights=widths or [1]*len(headers)
+  if headers[0] in ['№','Шаг']:
+   headers[0]='№'
+   widths=[x*16.5/sum(weights) for x in weights]
+  else:
+   headers=['№']+headers;rows=[[i+1]+row for i,row in enumerate(rows)]
+   widths=[1]+[x*15.5/sum(weights) for x in weights]
+  # Keep short column labels and individual words intact after allocating
+  # the row-number column, without changing the required table font size.
+  minimum=[1]
+  for ci in range(1,len(headers)):
+   tokens=[word for row in [headers]+rows for word in re.split(r'[\s/;,\-]+',str(row[ci])) if word]
+   minimum.append((max(pdfmetrics.stringWidth(word,'TableMeasure',11) for word in tokens)+11)*2.54/72)
+  for ci in range(1,len(widths)):
+   deficit=max(0,minimum[ci]-widths[ci])
+   while deficit>0.00001:
+    donor=max((j for j in range(1,len(widths)) if j!=ci),key=lambda j:widths[j]-minimum[j])
+    available=widths[donor]-minimum[donor]
+    assert available>0, 'Table columns require more space'
+    moved=min(deficit,available);widths[ci]+=moved;widths[donor]-=moved;deficit-=moved
   if note is None:
    if 'Jest' in title:note='Составлено автором по результатам модульных проверок: docs/jest-unit.json.'
    elif 'Supertest' in title:note='Составлено автором по результатам интеграционных проверок: docs/jest-integration.json.'
@@ -91,7 +112,6 @@ class Report:
    elif 'публикации' in title or 'установки' in title:note='Составлено автором по подготовленным конфигурациям Render и Ubuntu. Фактические установки пока не выполнены.'
    else:note='Составлено автором на основании технического задания ПМ4 и материалов проекта «СВОЁ».'
   note='Примечание - '+note
-  weights=widths or [1]*len(headers);widths=[x*16.5/sum(weights) for x in weights]
   def row_height(values,header=False):
    return max(MeasuredParagraph(escape(clean(value)).replace('\n','<br/>'),TABLE_TEXT).wrap(Cm(w).pt-10,10000)[1] for value,w in zip(values,widths))+4
   numbers=[str(i+1) for i in range(len(headers))]

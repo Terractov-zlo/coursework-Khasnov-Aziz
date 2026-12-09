@@ -80,12 +80,18 @@ for path in DOCS.glob('*.docx'):
                     assert paragraph_value(p,'space_before',0)==0 and paragraph_value(p,'space_after',0)==0
                     assert all(run_font_value(r,p,'name')=='Times New Roman' and run_font_value(r,p,'size').pt==11 for r in p.runs)
     for number,parts in table_groups.items():
+        row_numbers=[]
+        assert parts[0].rows[0].cells[0].text=='№'
         for pi,table in enumerate(parts):
             note_cells=[tc for row in table.rows for tc in row._tr.tc_lst if ''.join(tc.itertext()).startswith('Примечание -')]
             assert len(note_cells)==(1 if pi==len(parts)-1 else 0),('Source note must occur only in final fragment',number)
             if note_cells:
                 assert table.rows[-1]._tr.tc_lst==note_cells
                 assert note_cells[0].grid_span==len(table.columns)
+            header_count=2 if pi==0 else 1
+            data_rows=table.rows[header_count:-1] if note_cells else table.rows[header_count:]
+            row_numbers.extend(row.cells[0].text for row in data_rows)
+        assert row_numbers==[str(i+1) for i in range(len(row_numbers))],('Data rows must have continuous numbering across fragments',number,row_numbers)
     layouts=json.loads((ROOT/'.local/report-layout'/(path.stem+'.json')).read_text(encoding='utf-8-sig'))
     assert len(layouts)==len(d.tables)
     for layout in layouts:
@@ -117,7 +123,7 @@ for path in DOCS.glob('*.docx'):
         assert all(t.startswith('ПРИЛОЖЕНИЕ ') for t in actual_heads[-2:])
         assert [p.text for p in d.paragraphs if p.text.strip()][-1].startswith('Примечание.')
     else:assert 3<=len(wp)<=5 and 3<=len(pdf.pages)<=5
-    results.append({'file':path.name,'wordPages':len(wp),'pdfPages':len(pdf.pages),'images':images,'figures':'Reference photo: centred image, numbered caption below, source note below caption; TNR 12; entire group on one page in Word and PDF','tableFragments':len(d.tables),'tables':'Reference photo: normal TNR 11 headings; italic column numbers; continuation with column numbers only; merged source note only in final fragment; black 0.5 pt borders; 16.5 cm width; captions and complete rows kept together','appendices':'after sources at the end' if course else 'not required in brief practice report','format':'A4 portrait, 3/1.5/2/2 cm; TNR 12; single; first line 1.25 cm','longDashes':0,'imageAspectRatio':'preserved'})
+    results.append({'file':path.name,'wordPages':len(wp),'pdfPages':len(pdf.pages),'images':images,'figures':'Reference photo: centred image, numbered caption below, source note below caption; TNR 12; entire group on one page in Word and PDF','tableFragments':len(d.tables),'rowNumbering':'Every table has a number column; data-row numbers continue across fragments without duplicates or gaps','tables':'Reference photo: normal TNR 11 headings; italic column numbers; continuation with column numbers only; merged source note only in final fragment; black 0.5 pt borders; 16.5 cm width; captions and complete rows kept together','appendices':'after sources at the end' if course else 'not required in brief practice report','format':'A4 portrait, 3/1.5/2/2 cm; TNR 12; single; first line 1.25 cm','longDashes':0,'imageAspectRatio':'preserved'})
 
 for path in DOCS.glob('*.pptx'):
     p=Presentation(path);assert len(p.slides)<=15
