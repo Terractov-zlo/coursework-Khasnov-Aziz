@@ -66,7 +66,7 @@ class Report:
  def note(self,text):
   p=self.p('Примечание. '+text);p.paragraph_format.first_line_indent=Cm(0);p.paragraph_format.space_before=Pt(6);p.paragraph_format.keep_together=True
  def head(self,title,level=1,page=False):
-  p=self.d.add_heading(clean(title),level);p.paragraph_format.page_break_before=page
+  p=self.d.add_heading(clean(title),level);p.alignment=Align.CENTER;p.paragraph_format.first_line_indent=Cm(0);p.paragraph_format.left_indent=p.paragraph_format.right_indent=Cm(0);p.paragraph_format.page_break_before=page
  def cover(self,practice=False):
   p=self.p('ТОО «Колледж Хекслет»',True);p.runs[0].bold=True
   p=self.p('ОТЧЁТ ПО УЧЕБНОЙ ПРАКТИКЕ' if practice else 'КУРСОВАЯ РАБОТА',True);p.runs[0].bold=True;p.paragraph_format.space_before=Pt(95);p.paragraph_format.space_after=Pt(18)
@@ -128,7 +128,7 @@ class Report:
    combined=chunks[-2]+chunks[-1];mid=len(combined)//2;chunks[-2:]=[combined[:mid],combined[mid:]]
   for part,values in enumerate(chunks):
    caption=f'Таблица {self.tables} - {title}' if part==0 else f'Продолжение таблицы {self.tables}'
-   p=self.p(caption,keep=True);f=p.paragraph_format;p.alignment=Align.LEFT;f.first_line_indent=Cm(0);f.space_before=Pt(6);f.space_after=Pt(4);f.keep_together=True;f.page_break_before=part>0
+   p=self.p(caption,keep=True);f=p.paragraph_format;p.alignment=Align.CENTER;f.first_line_indent=Cm(0);f.space_before=Pt(6);f.space_after=Pt(4);f.keep_together=True;f.page_break_before=part>0
    t=self.d.add_table(rows=1,cols=len(headers));t.style='Table Grid';t.autofit=False;t.alignment=WD_TABLE_ALIGNMENT.LEFT
    props=t._tbl.tblPr
    for tag in ['tblW','tblInd','tblBorders','tblCellMar','tblCellSpacing']:
@@ -177,7 +177,7 @@ class Report:
    after=self.d.add_paragraph();after.paragraph_format.first_line_indent=Cm(0);after.paragraph_format.line_spacing=Pt(6);after.paragraph_format.space_before=after.paragraph_format.space_after=Pt(0)
  def code(self,title,text):
   import textwrap
-  self.listings+=1;p=self.p(f'Листинг {self.listings}. {title}',keep=True);p.alignment=Align.LEFT;p.paragraph_format.first_line_indent=Cm(0)
+  self.listings+=1;p=self.p(f'Листинг {self.listings}. {title}',keep=True);p.alignment=Align.CENTER;p.paragraph_format.first_line_indent=Cm(0)
   lines=[]
   for line in clean(text).splitlines():lines.extend(textwrap.wrap(line,width=76,subsequent_indent='    ',replace_whitespace=False,drop_whitespace=False) or [''])
   for i,line in enumerate(lines):

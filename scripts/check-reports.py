@@ -31,6 +31,10 @@ for path in DOCS.glob('*.docx'):
     n=d.styles['Normal'];assert n.font.name=='Times New Roman' and n.font.size.pt==12
     assert n.paragraph_format.line_spacing==1 and near(n.paragraph_format.first_line_indent.cm,1.25)
     assert s.different_first_page_header_footer
+    for p in d.paragraphs:
+        if p.style.name.startswith('Heading') or re.match(r'^(?:Таблица \d+ -|Продолжение таблицы \d+|Листинг \d+\.)',p.text):
+            assert paragraph_value(p,'alignment')==1,('Heading must be centred',p.text)
+            assert paragraph_value(p,'first_line_indent',0)==0
     text='\n'.join(p.text for p in d.paragraphs)+'\n'+'\n'.join(c.text for t in d.tables for r in t.rows for c in r.cells)
     assert not any(chr(c) in text for c in [8211,8212,8213])
     images=0
@@ -63,6 +67,7 @@ for path in DOCS.glob('*.docx'):
         table_groups.setdefault(number,[]).append(table)
         header_count=1 if continuation else 2
         assert sum(bool(r._tr.xpath('./w:trPr/w:tblHeader')) for r in table.rows)==header_count
+        assert all(paragraph_value(p,'alignment')==1 for row in table.rows[:header_count] for c in row.cells for p in c.paragraphs)
         numbered=table.rows[header_count-1]
         assert [c.text for c in numbered.cells]==[str(i+1) for i in range(len(table.columns))]
         assert all(run_font_value(r,p,'italic') for c in numbered.cells for p in c.paragraphs for r in p.runs)
