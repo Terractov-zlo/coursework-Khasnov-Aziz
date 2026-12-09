@@ -112,7 +112,9 @@ def paragraph_flow(paragraph, cover=False):
             if run.bold: fragment = '<b>' + fragment + '</b>'
             content += fragment
         if not content: content = safe(text)
-    return Paragraph(content, style)
+    flow=Paragraph(content, style)
+    if text.startswith(('Таблица ','Продолжение таблицы ')):flow.table_caption=True
+    return flow
 
 story = []; skip_toc = False; cover = True; figure_count = 0; consumed = set()
 for index, block in enumerate(blocks):
@@ -124,18 +126,24 @@ for index, block in enumerate(blocks):
             cells = []
             for cell in row.cells:
                 text = safe(cell.text)
-                cells.append(Paragraph('<b>' + text + '</b>' if ri == 0 else text, cell_style))
+                align=TA_CENTER if cell.paragraphs[0].alignment==1 else TA_LEFT
+                local=ParagraphStyle('tablelocal',parent=cell_style,alignment=align)
+                cells.append(Paragraph('<b>' + text + '</b>' if ri == 0 else text, local))
             rows.append(cells)
         widths = [cell.width.pt for cell in block.rows[0].cells]
         factor = width / sum(widths)
         table = LongTable(rows, colWidths=[w * factor for w in widths], repeatRows=1, hAlign='LEFT')
         table.setStyle(TableStyle([
-            ('GRID', (0, 0), (-1, -1), .45, colors.HexColor('#64748b')),
-            ('VALIGN', (0, 0), (-1, -1), 'TOP'), ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#f1f5f9')),
-            ('LEFTPADDING', (0, 0), (-1, -1), 4), ('RIGHTPADDING', (0, 0), (-1, -1), 4),
-            ('TOPPADDING', (0, 0), (-1, -1), 3), ('BOTTOMPADDING', (0, 0), (-1, -1), 3),
+            ('GRID', (0, 0), (-1, -1), .5, colors.black),
+            ('VALIGN', (0, 0), (-1, -1), 'TOP'), ('VALIGN', (0, 0), (-1, 0), 'MIDDLE'),
+            ('BACKGROUND', (0, 0), (-1, -1), colors.white),
+            ('LEFTPADDING', (0, 0), (-1, -1), 5), ('RIGHTPADDING', (0, 0), (-1, -1), 5),
+            ('TOPPADDING', (0, 0), (-1, -1), 4), ('BOTTOMPADDING', (0, 0), (-1, -1), 4),
         ]))
-        story.extend([table, Spacer(1, 5)])
+        group=[]
+        if story and getattr(story[-1],'table_caption',False):group.append(story.pop())
+        group.extend([table,Spacer(1,6)])
+        story.append(KeepTogether(group))
         continue
     text = block.text.strip()
     if text == 'СОДЕРЖАНИЕ':

@@ -4,3 +4,6 @@
 *.conf text eol=lf
 *.yml text eol=lf
 *.yaml text eol=lf
+*.docx binary
+*.pdf binary
+*.pptx binary

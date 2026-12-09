@@ -3,6 +3,8 @@ $projectPath = Split-Path -Parent $PSScriptRoot
 $docsPath = Join-Path $projectPath 'docs'
 $temporaryPath = Join-Path $env:LOCALAPPDATA 'InternetShopCoursework/documents'
 New-Item -ItemType Directory -Path $temporaryPath -Force | Out-Null
+$layoutPath = Join-Path $projectPath '.local/report-layout'
+New-Item -ItemType Directory -Path $layoutPath -Force | Out-Null
 $wordApp = New-Object -ComObject Word.Application
 $wordApp.Visible = $false
 $wordApp.DisplayAlerts = 0
@@ -26,6 +28,24 @@ try {
             foreach ($toc in $document.TablesOfContents) { $toc.UpdatePageNumbers() }
             $document.Repaginate()
             $count = $document.ComputeStatistics(2)
+            $tableLayout = @()
+            foreach ($table in $document.Tables) {
+                $rows = @()
+                foreach ($row in $table.Rows) {
+                    $first = $document.Range($row.Range.Start, ($row.Range.Start + 1))
+                    $last = $document.Range(($row.Range.End - 1), $row.Range.End)
+                    $rows += [pscustomobject]@{startPage=$first.Information(3); endPage=$last.Information(3)}
+                }
+                $caption = $document.Range(($table.Range.Start - 2), ($table.Range.Start - 1))
+                $bodyCell=$table.Cell(2,1)
+                $bodyTextX=$null
+                if ($bodyCell.Range.ParagraphFormat.Alignment -eq 0) {
+                    $bodyText=$document.Range($bodyCell.Range.Start,($bodyCell.Range.Start+1))
+                    $bodyTextX=$bodyText.Information(5)
+                }
+                $tableLayout += [pscustomobject]@{caption=$table.Title; captionPage=$caption.Information(3); rows=$rows; leftIndentPoints=$table.Rows.LeftIndent; cellPaddingPoints=$table.LeftPadding; pageLeftPoints=$document.PageSetup.LeftMargin; firstBodyTextX=$bodyTextX}
+            }
+            $tableLayout | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $layoutPath ($file.BaseName+'.json')) -Encoding UTF8
             $document.Save()
             Copy-Item -LiteralPath $temporaryDocx -Destination $file.FullName -Force
             $pages = @()

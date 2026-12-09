@@ -3,9 +3,11 @@
   "documents": [
     {
       "file": "Курсовая_Интернет_магазин_Хасанов_Азиз.docx",
-      "wordPages": 41,
-      "pdfPages": 41,
+      "wordPages": 44,
+      "pdfPages": 44,
       "images": 8,
+      "tableFragments": 16,
+      "tables": "TNR 11; black 0.5 pt borders; 16.5 cm fixed width; repeated centred headers; aligned captions and complete rows; explicit continuation captions",
       "format": "A4 portrait, 3/1.5/2/2 cm; TNR 12; single; first line 1.25 cm",
       "longDashes": 0,
       "imageAspectRatio": "preserved"
@@ -15,6 +17,8 @@
       "wordPages": 5,
       "pdfPages": 5,
       "images": 2,
+      "tableFragments": 3,
+      "tables": "TNR 11; black 0.5 pt borders; 16.5 cm fixed width; repeated centred headers; aligned captions and complete rows; explicit continuation captions",
       "format": "A4 portrait, 3/1.5/2/2 cm; TNR 12; single; first line 1.25 cm",
       "longDashes": 0,
       "imageAspectRatio": "preserved"

@@ -4,16 +4,27 @@ from datetime import datetime,timezone
 from docx import Document
 from docx.shared import Cm,Pt,RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH as Align
+from docx.enum.table import WD_TABLE_ALIGNMENT, WD_CELL_VERTICAL_ALIGNMENT
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from PIL import Image,ImageDraw,ImageFont
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.platypus import Paragraph as MeasuredParagraph
+from reportlab.lib.styles import ParagraphStyle
+from xml.sax.saxutils import escape
 
 ROOT=Path(__file__).resolve().parents[1]; DOCS=ROOT/'docs'
 CONTENT=runpy.run_path(str(ROOT/'scripts/shop-report-content.py'))
 ENDPOINTS=json.loads((DOCS/'endpoints.json').read_text(encoding='utf-8'))
 TESTS=json.loads((DOCS/'test-summary.json').read_text(encoding='utf-8'))
 BROWSER=json.loads((DOCS/'browser-results.json').read_text(encoding='utf-8'))
+LABELS=json.loads((DOCS/'test-labels-ru.json').read_text(encoding='utf-8'))
 assert TESTS.get('success') and BROWSER.get('passed'), 'Successful test evidence required'
+pdfmetrics.registerFont(TTFont('TableMeasure','C:/Windows/Fonts/times.ttf'))
+pdfmetrics.registerFont(TTFont('TableMeasureBold','C:/Windows/Fonts/timesbd.ttf'))
+TABLE_TEXT=ParagraphStyle('measure',fontName='TableMeasure',fontSize=11,leading=13.1)
+TABLE_HEADER=ParagraphStyle('measurehead',fontName='TableMeasureBold',fontSize=11,leading=13.1)
 def clean(text):return str(text).replace('\u2014','-').replace('\u2013','-').replace('\u2015','-')
 
 # Diagram is derived from the same seven tables as schema.prisma.
@@ -70,19 +81,58 @@ class Report:
   p=self.p('СОДЕРЖАНИЕ',True);p.runs[0].bold=True;p.paragraph_format.page_break_before=True
   p=self.d.add_paragraph();p.paragraph_format.first_line_indent=Cm(0);f=OxmlElement('w:fldSimple');f.set(qn('w:instr'),'TOC \\o "1-2" \\h \\z \\u');p._p.append(f)
  def table(self,title,headers,rows,widths=None):
-  self.tables+=1;p=self.p(f'Таблица {self.tables}. {title}',keep=True);p.alignment=Align.LEFT;p.paragraph_format.first_line_indent=Cm(0)
-  t=self.d.add_table(rows=1,cols=len(headers));t.style='Table Grid';t.autofit=False
-  widths=widths or [1]*len(headers);widths=[x*16.5/sum(widths) for x in widths]
-  for c,w,value in zip(t.rows[0].cells,widths,headers):c.width=Cm(w);c.text=clean(value)
-  repeat=OxmlElement('w:tblHeader');t.rows[0]._tr.get_or_add_trPr().append(repeat)
+  self.tables+=1
+  weights=widths or [1]*len(headers);widths=[x*16.5/sum(weights) for x in weights]
+  def row_height(values,header=False):
+   return max(MeasuredParagraph(escape(clean(value)).replace('\n','<br/>'),TABLE_HEADER if header else TABLE_TEXT).wrap(Cm(w).pt-10,10000)[1] for value,w in zip(values,widths))+8
+  # A fragment is kept on one page in Word and PDF. Long tables receive an
+  # explicit continuation caption and the same header on the following page.
+  head_height=row_height(headers,True);chunks=[];chunk=[];used=head_height
   for row in rows:
-   for c,w,value in zip(t.add_row().cells,widths,row):c.width=Cm(w);c.text=clean(value)
-  for i,row in enumerate(t.rows):
-   ns=OxmlElement('w:cantSplit');row._tr.get_or_add_trPr().append(ns)
-   for c in row.cells:
-    for p in c.paragraphs:
-     p.alignment=Align.LEFT;p.paragraph_format.first_line_indent=Cm(0);p.paragraph_format.line_spacing=1;p.paragraph_format.space_after=Pt(2)
-     for run in p.runs:run.font.name='Times New Roman';run.font.size=Pt(11);run.bold=i==0
+   required=row_height(row)
+   if chunk and used+required>600:chunks.append(chunk);chunk=[];used=head_height
+   chunk.append(row);used+=required
+  if chunk:chunks.append(chunk)
+  if len(chunks)>1 and len(chunks[-1])<4:
+   combined=chunks[-2]+chunks[-1];mid=len(combined)//2;chunks[-2:]=[combined[:mid],combined[mid:]]
+  for part,values in enumerate(chunks):
+   caption=f'Таблица {self.tables}. {title}' if part==0 else f'Продолжение таблицы {self.tables}'
+   p=self.p(caption,keep=True);f=p.paragraph_format;p.alignment=Align.LEFT;f.first_line_indent=Cm(0);f.space_before=Pt(6);f.space_after=Pt(4);f.keep_together=True;f.page_break_before=part>0
+   t=self.d.add_table(rows=1,cols=len(headers));t.style='Table Grid';t.autofit=False;t.alignment=WD_TABLE_ALIGNMENT.LEFT
+   props=t._tbl.tblPr
+   for tag in ['tblW','tblInd','tblBorders','tblCellMar','tblCellSpacing']:
+    for old in list(props.findall(qn('w:'+tag))):props.remove(old)
+   total=OxmlElement('w:tblW');total.set(qn('w:type'),'dxa');total.set(qn('w:w'),str(Cm(16.5).twips));props.append(total)
+   # Word aligns a table by the first cell's text. Compensate its 5 pt padding
+   # so that the outside border, rather than the text, meets the page margin.
+   indent=OxmlElement('w:tblInd');indent.set(qn('w:type'),'dxa');indent.set(qn('w:w'),'100');props.append(indent)
+   borders=OxmlElement('w:tblBorders')
+   for edge in ['top','left','bottom','right','insideH','insideV']:
+    border=OxmlElement('w:'+edge);border.set(qn('w:val'),'single');border.set(qn('w:sz'),'4');border.set(qn('w:color'),'000000');borders.append(border)
+   props.append(borders)
+   margins=OxmlElement('w:tblCellMar')
+   for edge,size in [('top',80),('bottom',80),('left',100),('right',100)]:
+    margin=OxmlElement('w:'+edge);margin.set(qn('w:w'),str(size));margin.set(qn('w:type'),'dxa');margins.append(margin)
+   props.append(margins)
+   description=OxmlElement('w:tblCaption');description.set(qn('w:val'),caption);props.append(description)
+   for column,w in zip(t.columns,widths):column.width=Cm(w)
+   for c,w,value in zip(t.rows[0].cells,widths,headers):c.width=Cm(w);c.text=clean(value)
+   repeat=OxmlElement('w:tblHeader');t.rows[0]._tr.get_or_add_trPr().append(repeat)
+   for row in values:
+    for c,w,value in zip(t.add_row().cells,widths,row):c.width=Cm(w);c.text=clean(value)
+   for i,row in enumerate(t.rows):
+    ns=OxmlElement('w:cantSplit');row._tr.get_or_add_trPr().append(ns)
+    for ci,c in enumerate(row.cells):
+     c.vertical_alignment=WD_CELL_VERTICAL_ALIGNMENT.CENTER if i==0 else WD_CELL_VERTICAL_ALIGNMENT.TOP
+     fill=OxmlElement('w:shd');fill.set(qn('w:val'),'clear');fill.set(qn('w:fill'),'FFFFFF');c._tc.get_or_add_tcPr().append(fill)
+     centered=i==0 or headers[ci] in ['№','Шаг','Метод','Результат','guest','user','admin']
+     for p in c.paragraphs:
+      p.alignment=Align.CENTER if centered else Align.LEFT;f=p.paragraph_format;f.first_line_indent=Cm(0);f.left_indent=f.right_indent=Cm(0);f.line_spacing=1;f.space_before=f.space_after=Pt(0);f.keep_together=True;f.keep_with_next=i<len(t.rows)-1
+      for run in p.runs:
+       run.font.name='Times New Roman';run.font.size=Pt(11);run.font.color.rgb=RGBColor(0,0,0);run.bold=i==0
+       fonts=run._element.get_or_add_rPr().rFonts
+       for font_group in ['ascii','hAnsi','eastAsia','cs']:fonts.set(qn('w:'+font_group),'Times New Roman')
+   after=self.d.add_paragraph();after.paragraph_format.first_line_indent=Cm(0);after.paragraph_format.line_spacing=Pt(6);after.paragraph_format.space_before=after.paragraph_format.space_after=Pt(0)
  def code(self,title,text):
   import textwrap
   self.listings+=1;p=self.p(f'Листинг {self.listings}. {title}',keep=True);p.alignment=Align.LEFT;p.paragraph_format.first_line_indent=Cm(0)
@@ -111,15 +161,15 @@ dictionary=[
 for title,text in CONTENT['THEORY']:
  if title.startswith('1.1.'):r.head('ГЛАВА 1. ТЕОРЕТИЧЕСКАЯ ЧАСТЬ: ПРОЕКТИРОВАНИЕ МАГАЗИНА',page=True)
  r.head(title,2);r.body(text);key=title.split('.')[1]
- if key=='1':r.table('Сценарии участников',['Участник','Действие','Ограничение'],[['Гость','Каталог, поиск, регистрация','Без заказов и изменения ассортимента'],['Покупатель','Корзина, оформление, история','Только свои заказы'],['Администратор','Каталог и изображения','Обязательны JWT и актуальная роль']],[2.5,6,8])
+ if key=='1':r.table('Сценарии участников',['Участник','Действие','Ограничение'],[['Гость','Каталог, поиск, регистрация','Без заказов и изменения ассортимента'],['Покупатель','Корзина, оформление, история','Только свои заказы'],['Администратор','Каталог и изображения','Обязательны JWT и актуальная роль']],[3.3,5.8,7.4])
  if key=='2':r.table('Приёмка функций',['Функция','Наблюдаемый результат'],[['Поиск','Изменение выдачи по q'],['Фильтры','Категория и диапазон цены объединены'],['CRUD','Создание, чтение, изменение, скрытие'],['Заказ','Строки и сумма в PostgreSQL'],['Повтор заказа','Тот же id, без повторного списания'],['Остаток','Одна успешная покупка последнего экземпляра'],['Права','401, 403 и отсутствие чужой истории'],['Файл','WebP в БД; отказ для подмены MIME'],['Выход','Старый JWT больше не работает']],[4,12.5])
- if key=='3':r.table('Нефункциональные требования',['Свойство','Решение','Подтверждение'],[['Воспроизводимость','npm ci, миграция, seed','Инструкция и отдельная тестовая БД'],['Конфиденциальность','Проекции и секреты окружения','Тесты отсутствия passwordHash'],['Согласованность','Транзакция заказа','Конкуренция и откат'],['Доступность клиента','Адаптивная сетка','Проверка ширины 390 px'],['Контролируемый ввод','Zod, ограничения файла','Отказы 400 и 413']],[3.7,5.7,7.1])
+ if key=='3':r.table('Нефункциональные требования',['Свойство','Решение','Подтверждение'],[['Воспроизводимость','npm ci, миграция, seed','Инструкция и отдельная тестовая БД'],['Конфиденциальность','Проекции и секреты окружения','Тесты отсутствия passwordHash'],['Согласованность','Транзакция заказа','Конкуренция и откат'],['Доступность клиента','Адаптивная сетка','Проверка ширины 390 px'],['Контролируемый ввод','Zod, ограничения файла','Отказы 400 и 413']],[4.1,5.4,7])
  if key=='4':
-  r.table('Сущности и сохранённые поля',['Таблица','Поля','Назначение'],dictionary,[2.1,8.3,6.1])
+  r.table('Сущности и сохранённые поля',['Таблица','Поля','Назначение'],dictionary,[2.8,8.2,5.5])
   r.table('Ключи и их предметный смысл',['Ограничение','Причина'],[['User.email UNIQUE','Повторный вход относится к одному аккаунту'],['Category.slug UNIQUE','Однозначный фильтр категории'],['Order(userId, clientKey) UNIQUE','Идемпотентность в пределах пользователя'],['OrderItem(orderId, productId) UNIQUE','Одна объединённая строка на товар'],['Product.categoryId FK','Существующая категория'],['OrderItem.productId FK','Сохранённая ссылка на товар']],[7.5,9])
  if key=='5':r.fig('er.png','Схема семи таблиц магазина','PK обозначает первичный ключ, FK обозначает внешний ключ, UK обозначает уникальность. Пять предметных сущностей дополнены Session и ImageAsset.',height=18)
  if key=='6':
-  r.table('Контракты реализованных маршрутов',['Метод','Адрес','Доступ и назначение'],[[e['method'],e['url'],e['access']+'. '+e['purpose']] for e in ENDPOINTS],[1.6,6.3,8.6])
+  r.table('Контракты реализованных маршрутов',['Метод','Адрес','Доступ и назначение'],[[e['method'],e['url'],e['access']+'. '+e['purpose']] for e in ENDPOINTS],[2,6.1,8.4])
   for method,url in [('POST','/api/auth/login'),('GET','/api/products'),('POST','/api/admin/products'),('PATCH','/api/admin/products/:id'),('POST','/api/orders'),('GET','/api/orders/:id')]:
    e=next(x for x in ENDPOINTS if x['method']==method and x['url']==url)
    r.p(f'Контракт {method} {url}. {e["purpose"]}. Доступ: {e["access"]}.')
@@ -130,7 +180,7 @@ for title,text in CONTENT['THEORY']:
  if key=='7':r.table('Матрица доступа',['Операция','guest','user','admin'],matrix,[7,2.1,3.7,3.7])
  if key=='8':r.table('Риски и проверки',['Риск','Мера','Проверка'],[['Подмена роли','Строгая регистрация и роль из БД','Инъекция role отклонена'],['Чужая история','Фильтр userId','404 и пустая коллекция'],['Изменённый токен','HS256, issuer, audience, exp','401'],['Использование после logout','Удаление Session','Повторный JWT отклонён'],['SQL в поиске','Параметры Prisma','Поиск остаётся строкой'],['Подмена картинки','Декодирование и WebP','Текст с image/png отклонён'],['Обход пути файла','Серверное UUID-имя','Имя ../../test не используется'],['Перегрузка входа','Отдельный rate limit','Структурированный 429'],['Продажа сверх остатка','Условное обновление','Один 201 и один 409'],['Повтор отправки','clientKey и fingerprint','Один сохранённый заказ']],[4,6.2,6.3])
  if key=='9':r.table('Ответственность компонентов',['Компонент','Задача','Что ему не передаётся'],[['Routes','URL, метод, middleware','Расчёт заказа'],['Controllers','Код и оболочка JSON','Изменение остатков'],['Services','Предметные проверки','HTML-разметка'],['Prisma/PostgreSQL','Связи и транзакция','Готовая цена от клиента'],['Public','Формы и отображение','Доверенная роль']],[4,6,6.5])
- if key=='10':r.table('Последовательность приёмки',['Шаг','Действие','Ожидание'],[[1,'Установить зависимости и БД','Готовность /api/health'],[2,'Открыть каталог и фильтры','Согласованная выдача'],[3,'Создать аккаунт','Роль user, без хеша'],[4,'Оформить заказ','Цена из БД и изменение stock'],[5,'Повторить с тем же ключом','Старый id'],[6,'Проверить другого пользователя','Нет чужого заказа'],[7,'Загрузить изображение admin','WebP с безопасным именем'],[8,'Выполнить npm test','Две успешные группы'],[9,'Проверить Actions','Реальный результат workflow'],[10,'Установить окружения','Настоящие URL и smoke']],[1,8,7.5])
+ if key=='10':r.table('Последовательность приёмки',['Шаг','Действие','Ожидание'],[[1,'Установить зависимости и БД','Готовность /api/health'],[2,'Открыть каталог и фильтры','Согласованная выдача'],[3,'Создать аккаунт','Роль user, без хеша'],[4,'Оформить заказ','Цена из БД и изменение stock'],[5,'Повторить с тем же ключом','Старый id'],[6,'Проверить другого пользователя','Нет чужого заказа'],[7,'Загрузить изображение admin','WebP с безопасным именем'],[8,'Выполнить npm test','Две успешные группы'],[9,'Проверить Actions','Реальный результат workflow'],[10,'Установить окружения','Настоящие URL и smoke']],[1.3,7.7,7.5])
 
 for title,text in CONTENT['PRACTICE']:
  if title.startswith('2.1.'):r.head('ГЛАВА 2. ПРАКТИЧЕСКАЯ ЧАСТЬ: РЕАЛИЗАЦИЯ И ПРОВЕРКА',page=True)
@@ -148,8 +198,9 @@ for title,text in CONTENT['PRACTICE']:
   r.p(f'Подтверждённый прогон: {TESTS["executedAt"]}; Node.js {TESTS["node"]}; PostgreSQL 17. Модульных тестов: {TESTS["unit"]}; интеграционных: {TESTS["integration"]}; ошибок: 0.')
   for filename,caption in [('jest-unit.json','Модульные проверки Jest'),('jest-integration.json','Интеграционные проверки Supertest')]:
    data=json.loads((DOCS/filename).read_text(encoding='utf-8'));cases=[a for s in data['testResults'] for a in s['assertionResults']]
-   r.table(caption,['№','Сценарий','Результат'],[[i,a['title'],'Пройдено' if a['status']=='passed' else a['status']] for i,a in enumerate(cases,1)],[.8,13.3,2.4])
- if key=='9':r.fig('screenshots/02-mobile.png','Мобильная версия каталога','Проверка при ширине 390 px: навигация, фильтры и карточки перестраиваются, горизонтального переполнения нет.',height=16);r.table('Сквозные проверки браузера',['Сценарий','Результат'],[[x['action'],'Пройдено'] for x in BROWSER['records'] if x.get('passed')],[11,5.5])
+   assert len(LABELS[filename])==len(cases)
+   r.table(caption,['№','Сценарий','Результат'],[[i,LABELS[filename][i-1],'Успешно' if a['status']=='passed' else a['status']] for i,a in enumerate(cases,1)],[1,12.9,2.6])
+ if key=='9':r.fig('screenshots/02-mobile.png','Мобильная версия каталога','Проверка при ширине 390 px: навигация, фильтры и карточки перестраиваются, горизонтального переполнения нет.',height=16);r.table('Сквозные проверки браузера',['Сценарий','Результат'],[[LABELS['browser'][x['action']],'Успешно'] for x in BROWSER['records'] if x.get('passed')],[11,5.5])
  if key=='10':
   for filename,caption in [('deploy/internet-shop.service','Служба systemd'),('deploy/nginx.conf','Обратное проксирование Nginx'),('.github/workflows/ci.yml','Workflow автоматической проверки')]:r.code(caption,source(filename))
   r.table('Сравнение вариантов публикации',['Параметр','Render','Ubuntu/VPS'],[['Запуск','Управляемый web service','systemd под отдельным пользователем'],['База','Связанный Render Postgres','Установленная PostgreSQL'],['HTTPS','Управляемая платформа','Nginx и сертификат'],['Файлы','В БД; локальный диск не нужен','Те же данные PostgreSQL'],['Обновление','Blueprint и проверенный commit','Release, миграция, restart, smoke'],['Резервная копия','Экспорт PostgreSQL','pg_dump из update/backup'],['Фактический статус','Ожидается авторизация','Сервер не предоставлен']],[3.7,6.2,6.6])
