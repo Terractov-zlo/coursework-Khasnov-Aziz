@@ -1,0 +1,10 @@
+flowchart LR
+  B[Браузер: каталог, корзина, admin] -->|HTTPS 443| N
+  subgraph Ubuntu[Ubuntu Server: подготовленная схема, установка не выполнена]
+    N[Nginx: TLS и reverse proxy] -->|HTTP 127.0.0.1:3100| A[Node.js / Express]
+    S[systemd: отдельный пользователь] -.->|start / restart| A
+    A -->|SQL, локальный порт 5432| P[(PostgreSQL 17)]
+    P --> D[Каталог, заказы, сеансы, WebP]
+  end
+  G[GitHub: код и Actions] -.->|deploy/update.sh: backup, migrate, smoke| S
+  R[Render Blueprint: отдельный вариант установки] -.->|web service и PostgreSQL| H[/api/health + smoke]

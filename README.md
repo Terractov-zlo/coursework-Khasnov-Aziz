@@ -842,3 +842,22 @@ docs/: ER, контракты, коллекция, отчёты и резуль�
 6. При наличии опубликованных окружений показать их реальные URL и smoke.
 
 Публичный репозиторий: https://github.com/Terractov-zlo/coursework-Khasnov-Aziz . История коммитов отражает фактические этапы разработки; прошлые даты и посещённые занятия не имитируются.
+
+
+## Материалы для сдачи и защиты
+
+Исходники: https://github.com/Terractov-zlo/coursework-Khasnov-Aziz. Первый GitHub Actions завершился успешно; актуальные внешние установки отражаются в docs/deployment-status.json. Render требует подключения аккаунта, Ubuntu-сервер пока отсутствует.
+
+- Курсовая записка: docs/Курсовая_Интернет_магазин_Хасанов_Азиз.docx и PDF.
+- Краткий отчёт: docs/Отчет_по_практике_Интернет_магазин_Хасанов_Азиз.docx и PDF.
+- Презентация: docs/Защита_Интернет_магазин_Хасанов_Азиз.pptx, доклад и вопросы: docs/DEFENSE.md.
+- Соответствие требованиям: docs/COMPLIANCE.md.
+- Схема Ubuntu: docs/deployment.mmd и docs/deployment.png.
+- Контрольный список: docs/UPDATE_CHECKLIST.md.
+
+Для пересборки документов на Windows с установленным Word: установить Python и пакеты из requirements-docs.txt, выполнить python scripts/build-defense.py, python scripts/build-reports.py, затем powershell -NoProfile -ExecutionPolicy Bypass -File scripts/export-reports.ps1. PDF формирует python scripts/render-report.py; для краткого отчёта передать его имя без расширения. PDF имеет собственное обновлённое содержание; пагинация может отличаться от Word. Сначала обновлять свидетельства проверок и фактический статус публикации.
+
+
+## Показ проекта
+
+Пошаговый сценарий: [docs/DEMO.md](docs/DEMO.md). Упорядоченная коллекция для защиты: docs/demo.postman_collection.json. Для подготовки локального Postman-окружения выполнить node scripts/build-demo.js; приватный файл появится только в .local и не включается в Git или архив. 15 запросов демонстрации проверены на работающем локальном API; результаты: docs/demo-checks.json.

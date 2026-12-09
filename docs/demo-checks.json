@@ -1,0 +1,80 @@
+{
+  "passed": true,
+  "requests": [
+    {
+      "request": "01. Готовность сервера и базы",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "request": "02. Каталог",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "request": "03. Заказы без токена: 401",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "request": "04. Вход покупателя",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "request": "05. Покупателю запрещён admin: 403",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "request": "06. Вход администратора",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "request": "07. Категории: сохранить связанный id",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "request": "08. Создать отдельный товар: 201",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "request": "09. Прочитать товар с категорией: 200",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "request": "10. Изменить цену: 200",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "request": "11. Скрыть демонстрационный товар: 200",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "request": "12. Скрытый товар исчез из каталога: 404",
+      "status": 404,
+      "passed": true
+    },
+    {
+      "request": "13. Выйти из admin",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "request": "14. Прежний токен отозван: 401",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "request": "15. Выйти из user",
+      "status": 200,
+      "passed": true
+    }
+  ]
+}

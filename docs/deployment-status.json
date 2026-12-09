@@ -1,7 +1,34 @@
 {
   "repository": "https://github.com/Terractov-zlo/coursework-Khasnov-Aziz",
-  "local": {"url": "http://127.0.0.1:3100", "verified": true},
-  "render": {"deployed": false, "url": null, "reason": "Требуется подключение аккаунта Render"},
-  "ubuntu": {"deployed": false, "url": null, "reason": "Владелец сообщил, что Ubuntu-сервера пока нет"},
-  "prepared": ["render.yaml", "deploy/internet-shop.service", "deploy/nginx.conf", "deploy/update.sh", "deploy/README.md"]
+  "local": {
+    "url": "http://127.0.0.1:3100",
+    "verified": true
+  },
+  "render": {
+    "deployed": false,
+    "url": null,
+    "reason": "Требуется подключение аккаунта Render"
+  },
+  "ubuntu": {
+    "deployed": false,
+    "url": null,
+    "reason": "Владелец сообщил, что Ubuntu-сервера пока нет"
+  },
+  "prepared": [
+    "render.yaml",
+    "deploy/internet-shop.service",
+    "deploy/nginx.conf",
+    "deploy/update.sh",
+    "deploy/README.md"
+  ],
+  "github": {
+    "verifiedCommit": "e611eadc4a003086dbfbee37958fff532a5e0bba",
+    "url": "https://github.com/Terractov-zlo/coursework-Khasnov-Aziz",
+    "actions": {
+      "conclusion": "success",
+      "url": "https://github.com/Terractov-zlo/coursework-Khasnov-Aziz/actions/runs/48209397515",
+      "runId": 48209397515
+    },
+    "pushed": true
+  }
 }
