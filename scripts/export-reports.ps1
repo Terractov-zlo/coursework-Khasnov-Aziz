@@ -31,18 +31,18 @@ try {
             $tableLayout = @()
             foreach ($table in $document.Tables) {
                 $rows = @()
+                $bodyTextX=$null
                 foreach ($row in $table.Rows) {
                     $first = $document.Range($row.Range.Start, ($row.Range.Start + 1))
                     $last = $document.Range(($row.Range.End - 1), $row.Range.End)
                     $rows += [pscustomobject]@{startPage=$first.Information(3); endPage=$last.Information(3)}
+                    if ($null -eq $bodyTextX -and $row.Cells.Count -gt 1 -and $row.Cells.Item(1).Range.ParagraphFormat.Alignment -eq 0) {
+                        $bodyCell=$row.Cells.Item(1)
+                        $bodyText=$document.Range($bodyCell.Range.Start,($bodyCell.Range.Start+1))
+                        $bodyTextX=$bodyText.Information(5)
+                    }
                 }
                 $caption = $document.Range(($table.Range.Start - 2), ($table.Range.Start - 1))
-                $bodyCell=$table.Cell(2,1)
-                $bodyTextX=$null
-                if ($bodyCell.Range.ParagraphFormat.Alignment -eq 0) {
-                    $bodyText=$document.Range($bodyCell.Range.Start,($bodyCell.Range.Start+1))
-                    $bodyTextX=$bodyText.Information(5)
-                }
                 $tableLayout += [pscustomobject]@{caption=$table.Title; captionPage=$caption.Information(3); rows=$rows; leftIndentPoints=$table.Rows.LeftIndent; cellPaddingPoints=$table.LeftPadding; pageLeftPoints=$document.PageSetup.LeftMargin; firstBodyTextX=$bodyTextX}
             }
             $tableLayout | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $layoutPath ($file.BaseName+'.json')) -Encoding UTF8

@@ -2,6 +2,7 @@
 from pathlib import Path
 from io import BytesIO
 import json
+import re
 from docx import Document
 from docx.oxml.ns import qn
 from pypdf import PdfReader
@@ -41,7 +42,17 @@ for path in DOCS.glob('*.docx'):
             assert abs(actual/(w/h)-1)<.002
             assert int(extent.get('cx'))<=s.page_width-s.left_margin-s.right_margin+100
             images+=1
+    table_groups={}
     for table in d.tables:
+        caption=table._tbl.tblPr.find(qn('w:tblCaption')).get(qn('w:val'))
+        number=int(re.search(r'(?:Таблица|Продолжение таблицы) (\d+)',caption).group(1))
+        continuation=caption.startswith('Продолжение')
+        table_groups.setdefault(number,[]).append(table)
+        header_count=1 if continuation else 2
+        assert sum(bool(r._tr.xpath('./w:trPr/w:tblHeader')) for r in table.rows)==header_count
+        numbered=table.rows[header_count-1]
+        assert [c.text for c in numbered.cells]==[str(i+1) for i in range(len(table.columns))]
+        assert all(run_font_value(r,p,'italic') for c in numbered.cells for p in c.paragraphs for r in p.runs)
         assert table.rows[0]._tr.xpath('./w:trPr/w:tblHeader')
         assert all(r._tr.xpath('./w:trPr/w:cantSplit') for r in table.rows)
         assert near(sum(c.width.cm for c in table.rows[0].cells),16.5)
@@ -55,6 +66,13 @@ for path in DOCS.glob('*.docx'):
                     assert paragraph_value(p,'first_line_indent',0)==0 and paragraph_value(p,'line_spacing',1)==1
                     assert paragraph_value(p,'space_before',0)==0 and paragraph_value(p,'space_after',0)==0
                     assert all(run_font_value(r,p,'name')=='Times New Roman' and run_font_value(r,p,'size').pt==11 for r in p.runs)
+    for number,parts in table_groups.items():
+        for pi,table in enumerate(parts):
+            note_cells=[tc for row in table.rows for tc in row._tr.tc_lst if ''.join(tc.itertext()).startswith('Примечание -')]
+            assert len(note_cells)==(1 if pi==len(parts)-1 else 0),('Source note must occur only in final fragment',number)
+            if note_cells:
+                assert table.rows[-1]._tr.tc_lst==note_cells
+                assert note_cells[0].grid_span==len(table.columns)
     layouts=json.loads((ROOT/'.local/report-layout'/(path.stem+'.json')).read_text(encoding='utf-8-sig'))
     assert len(layouts)==len(d.tables)
     for layout in layouts:
@@ -77,8 +95,13 @@ for path in DOCS.glob('*.docx'):
         # The last two level-0 headings are the appendices. Sources are part of the main text.
         app=heads[-2]['page'];assert app-1>=25
         conclusion=heads[-5]['page'];sources=heads[-3]['page'];assert sources-conclusion==2
+        assert all(h['title'].startswith('ПРИЛОЖЕНИЕ ') for h in heads[-2:])
+        actual_heads=[p.text for p in d.paragraphs if p.style.name=='Heading 1']
+        assert actual_heads[-3]=='СПИСОК ИСПОЛЬЗОВАННЫХ ИСТОЧНИКОВ'
+        assert all(t.startswith('ПРИЛОЖЕНИЕ ') for t in actual_heads[-2:])
+        assert [p.text for p in d.paragraphs if p.text.strip()][-1].startswith('Примечание.')
     else:assert 3<=len(wp)<=5 and 3<=len(pdf.pages)<=5
-    results.append({'file':path.name,'wordPages':len(wp),'pdfPages':len(pdf.pages),'images':images,'tableFragments':len(d.tables),'tables':'TNR 11; black 0.5 pt borders; 16.5 cm fixed width; repeated centred headers; aligned captions and complete rows; explicit continuation captions','format':'A4 portrait, 3/1.5/2/2 cm; TNR 12; single; first line 1.25 cm','longDashes':0,'imageAspectRatio':'preserved'})
+    results.append({'file':path.name,'wordPages':len(wp),'pdfPages':len(pdf.pages),'images':images,'tableFragments':len(d.tables),'tables':'Reference photo: normal TNR 11 headings; italic column numbers; continuation with column numbers only; merged source note only in final fragment; black 0.5 pt borders; 16.5 cm width; captions and complete rows kept together','appendices':'after sources at the end' if course else 'not required in brief practice report','format':'A4 portrait, 3/1.5/2/2 cm; TNR 12; single; first line 1.25 cm','longDashes':0,'imageAspectRatio':'preserved'})
 
 for path in DOCS.glob('*.pptx'):
     p=Presentation(path);assert len(p.slides)<=15

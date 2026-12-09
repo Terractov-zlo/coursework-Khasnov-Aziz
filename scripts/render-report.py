@@ -121,25 +121,38 @@ for index, block in enumerate(blocks):
     if index in consumed: continue
     if isinstance(block, WordTable):
         cell_style = tablecell
-        rows = []
+        rows = [];spans=[]
         for ri, row in enumerate(block.rows):
-            cells = []
-            for cell in row.cells:
-                text = safe(cell.text)
+            cells = ['']*len(block.columns);ci=0
+            while ci<len(block.columns):
+                cell=row.cells[ci];span=cell._tc.grid_span
+                paragraphs=[]
+                for p in cell.paragraphs:
+                    content=''
+                    for run in p.runs:
+                        fragment=safe(run.text)
+                        if run.bold:fragment='<b>'+fragment+'</b>'
+                        if run.italic:fragment='<i>'+fragment+'</i>'
+                        content+=fragment
+                    paragraphs.append(content or safe(p.text))
+                text='<br/>'.join(paragraphs)
                 align=TA_CENTER if cell.paragraphs[0].alignment==1 else TA_LEFT
                 local=ParagraphStyle('tablelocal',parent=cell_style,alignment=align)
-                cells.append(Paragraph('<b>' + text + '</b>' if ri == 0 else text, local))
+                cells[ci]=Paragraph(text,local)
+                if span>1:spans.append(('SPAN',(ci,ri),(ci+span-1,ri)))
+                ci+=span
             rows.append(cells)
         widths = [cell.width.pt for cell in block.rows[0].cells]
         factor = width / sum(widths)
-        table = LongTable(rows, colWidths=[w * factor for w in widths], repeatRows=1, hAlign='LEFT')
+        header_count=sum(bool(r._tr.xpath('./w:trPr/w:tblHeader')) for r in block.rows)
+        table = LongTable(rows, colWidths=[w * factor for w in widths], repeatRows=header_count, hAlign='LEFT')
         table.setStyle(TableStyle([
             ('GRID', (0, 0), (-1, -1), .5, colors.black),
-            ('VALIGN', (0, 0), (-1, -1), 'TOP'), ('VALIGN', (0, 0), (-1, 0), 'MIDDLE'),
+            ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
             ('BACKGROUND', (0, 0), (-1, -1), colors.white),
             ('LEFTPADDING', (0, 0), (-1, -1), 5), ('RIGHTPADDING', (0, 0), (-1, -1), 5),
-            ('TOPPADDING', (0, 0), (-1, -1), 4), ('BOTTOMPADDING', (0, 0), (-1, -1), 4),
-        ]))
+            ('TOPPADDING', (0, 0), (-1, -1), 2), ('BOTTOMPADDING', (0, 0), (-1, -1), 2),
+        ]+spans))
         group=[]
         if story and getattr(story[-1],'table_caption',False):group.append(story.pop())
         group.extend([table,Spacer(1,6)])

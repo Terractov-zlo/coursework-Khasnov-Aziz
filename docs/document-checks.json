@@ -7,7 +7,8 @@
       "pdfPages": 44,
       "images": 8,
       "tableFragments": 16,
-      "tables": "TNR 11; black 0.5 pt borders; 16.5 cm fixed width; repeated centred headers; aligned captions and complete rows; explicit continuation captions",
+      "tables": "Reference photo: normal TNR 11 headings; italic column numbers; continuation with column numbers only; merged source note only in final fragment; black 0.5 pt borders; 16.5 cm width; captions and complete rows kept together",
+      "appendices": "after sources at the end",
       "format": "A4 portrait, 3/1.5/2/2 cm; TNR 12; single; first line 1.25 cm",
       "longDashes": 0,
       "imageAspectRatio": "preserved"
@@ -18,7 +19,8 @@
       "pdfPages": 5,
       "images": 2,
       "tableFragments": 3,
-      "tables": "TNR 11; black 0.5 pt borders; 16.5 cm fixed width; repeated centred headers; aligned captions and complete rows; explicit continuation captions",
+      "tables": "Reference photo: normal TNR 11 headings; italic column numbers; continuation with column numbers only; merged source note only in final fragment; black 0.5 pt borders; 16.5 cm width; captions and complete rows kept together",
+      "appendices": "not required in brief practice report",
       "format": "A4 portrait, 3/1.5/2/2 cm; TNR 12; single; first line 1.25 cm",
       "longDashes": 0,
       "imageAspectRatio": "preserved"

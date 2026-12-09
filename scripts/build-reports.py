@@ -80,23 +80,34 @@ class Report:
  def toc(self):
   p=self.p('СОДЕРЖАНИЕ',True);p.runs[0].bold=True;p.paragraph_format.page_break_before=True
   p=self.d.add_paragraph();p.paragraph_format.first_line_indent=Cm(0);f=OxmlElement('w:fldSimple');f.set(qn('w:instr'),'TOC \\o "1-2" \\h \\z \\u');p._p.append(f)
- def table(self,title,headers,rows,widths=None):
+ def table(self,title,headers,rows,widths=None,note=None):
   self.tables+=1
+  if note is None:
+   if 'Jest' in title:note='Составлено автором по результатам модульных проверок: docs/jest-unit.json.'
+   elif 'Supertest' in title:note='Составлено автором по результатам интеграционных проверок: docs/jest-integration.json.'
+   elif 'браузера' in title:note='Составлено автором по результатам браузерной проверки: docs/browser-results.json.'
+   elif title in ['Сущности и сохранённые поля','Ключи и их предметный смысл']:note='Составлено автором по модели prisma/schema.prisma и SQL-миграции проекта.'
+   elif 'маршрутов' in title:note='Составлено автором по маршрутам API проекта и документации docs/endpoints.json.'
+   elif 'публикации' in title or 'установки' in title:note='Составлено автором по подготовленным конфигурациям Render и Ubuntu. Фактические установки пока не выполнены.'
+   else:note='Составлено автором на основании технического задания ПМ4 и материалов проекта «СВОЁ».'
+  note='Примечание - '+note
   weights=widths or [1]*len(headers);widths=[x*16.5/sum(weights) for x in weights]
   def row_height(values,header=False):
-   return max(MeasuredParagraph(escape(clean(value)).replace('\n','<br/>'),TABLE_HEADER if header else TABLE_TEXT).wrap(Cm(w).pt-10,10000)[1] for value,w in zip(values,widths))+8
-  # A fragment is kept on one page in Word and PDF. Long tables receive an
-  # explicit continuation caption and the same header on the following page.
-  head_height=row_height(headers,True);chunks=[];chunk=[];used=head_height
+   return max(MeasuredParagraph(escape(clean(value)).replace('\n','<br/>'),TABLE_TEXT).wrap(Cm(w).pt-10,10000)[1] for value,w in zip(values,widths))+4
+  numbers=[str(i+1) for i in range(len(headers))]
+  number_height=row_height(numbers);note_height=MeasuredParagraph(escape(clean(note)),TABLE_TEXT).wrap(Cm(16.5).pt-10,10000)[1]+4
+  # Reserve the final merged source note while splitting. The first fragment
+  # has headings and column numbers; continuations repeat only the numbers.
+  head_height=row_height(headers)+number_height;chunks=[];chunk=[];used=head_height
   for row in rows:
    required=row_height(row)
-   if chunk and used+required>600:chunks.append(chunk);chunk=[];used=head_height
+   if chunk and used+required+note_height>600:chunks.append(chunk);chunk=[];used=number_height
    chunk.append(row);used+=required
   if chunk:chunks.append(chunk)
   if len(chunks)>1 and len(chunks[-1])<4:
    combined=chunks[-2]+chunks[-1];mid=len(combined)//2;chunks[-2:]=[combined[:mid],combined[mid:]]
   for part,values in enumerate(chunks):
-   caption=f'Таблица {self.tables}. {title}' if part==0 else f'Продолжение таблицы {self.tables}'
+   caption=f'Таблица {self.tables} - {title}' if part==0 else f'Продолжение таблицы {self.tables}'
    p=self.p(caption,keep=True);f=p.paragraph_format;p.alignment=Align.LEFT;f.first_line_indent=Cm(0);f.space_before=Pt(6);f.space_after=Pt(4);f.keep_together=True;f.page_break_before=part>0
    t=self.d.add_table(rows=1,cols=len(headers));t.style='Table Grid';t.autofit=False;t.alignment=WD_TABLE_ALIGNMENT.LEFT
    props=t._tbl.tblPr
@@ -111,25 +122,36 @@ class Report:
     border=OxmlElement('w:'+edge);border.set(qn('w:val'),'single');border.set(qn('w:sz'),'4');border.set(qn('w:color'),'000000');borders.append(border)
    props.append(borders)
    margins=OxmlElement('w:tblCellMar')
-   for edge,size in [('top',80),('bottom',80),('left',100),('right',100)]:
+   for edge,size in [('top',40),('bottom',40),('left',100),('right',100)]:
     margin=OxmlElement('w:'+edge);margin.set(qn('w:w'),str(size));margin.set(qn('w:type'),'dxa');margins.append(margin)
    props.append(margins)
    description=OxmlElement('w:tblCaption');description.set(qn('w:val'),caption);props.append(description)
    for column,w in zip(t.columns,widths):column.width=Cm(w)
-   for c,w,value in zip(t.rows[0].cells,widths,headers):c.width=Cm(w);c.text=clean(value)
-   repeat=OxmlElement('w:tblHeader');t.rows[0]._tr.get_or_add_trPr().append(repeat)
+   header_count=2 if part==0 else 1
+   heading_rows=[headers,numbers] if part==0 else [numbers]
+   for hi,heading in enumerate(heading_rows):
+    target=t.rows[0] if hi==0 else t.add_row()
+    for c,w,value in zip(target.cells,widths,heading):c.width=Cm(w);c.text=clean(value)
+    repeat=OxmlElement('w:tblHeader');target._tr.get_or_add_trPr().append(repeat)
    for row in values:
     for c,w,value in zip(t.add_row().cells,widths,row):c.width=Cm(w);c.text=clean(value)
+   note_index=None
+   if part==len(chunks)-1:
+    last=t.add_row();merged=last.cells[0].merge(last.cells[-1]);merged.text=clean(note);note_index=len(t.rows)-1
    for i,row in enumerate(t.rows):
     ns=OxmlElement('w:cantSplit');row._tr.get_or_add_trPr().append(ns)
+    seen=set()
     for ci,c in enumerate(row.cells):
-     c.vertical_alignment=WD_CELL_VERTICAL_ALIGNMENT.CENTER if i==0 else WD_CELL_VERTICAL_ALIGNMENT.TOP
+     if c._tc in seen:continue
+     seen.add(c._tc)
+     c.vertical_alignment=WD_CELL_VERTICAL_ALIGNMENT.CENTER
      fill=OxmlElement('w:shd');fill.set(qn('w:val'),'clear');fill.set(qn('w:fill'),'FFFFFF');c._tc.get_or_add_tcPr().append(fill)
-     centered=i==0 or headers[ci] in ['№','Шаг','Метод','Результат','guest','user','admin']
+     centered=i<header_count or headers[ci] in ['№','Шаг','Метод','Результат','guest','user','admin']
+     if i==note_index:centered=False
      for p in c.paragraphs:
       p.alignment=Align.CENTER if centered else Align.LEFT;f=p.paragraph_format;f.first_line_indent=Cm(0);f.left_indent=f.right_indent=Cm(0);f.line_spacing=1;f.space_before=f.space_after=Pt(0);f.keep_together=True;f.keep_with_next=i<len(t.rows)-1
       for run in p.runs:
-       run.font.name='Times New Roman';run.font.size=Pt(11);run.font.color.rgb=RGBColor(0,0,0);run.bold=i==0
+       run.font.name='Times New Roman';run.font.size=Pt(11);run.font.color.rgb=RGBColor(0,0,0);run.bold=False;run.italic=i==header_count-1
        fonts=run._element.get_or_add_rPr().rFonts
        for font_group in ['ascii','hAnsi','eastAsia','cs']:fonts.set(qn('w:'+font_group),'Times New Roman')
    after=self.d.add_paragraph();after.paragraph_format.first_line_indent=Cm(0);after.paragraph_format.line_spacing=Pt(6);after.paragraph_format.space_before=after.paragraph_format.space_after=Pt(0)
