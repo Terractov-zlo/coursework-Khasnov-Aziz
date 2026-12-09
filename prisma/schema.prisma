@@ -1,0 +1,108 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  user
+  admin
+}
+
+enum OrderStatus {
+  NEW
+  PROCESSING
+  SHIPPED
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  email        String    @unique
+  name         String
+  passwordHash String
+  role         Role      @default(user)
+  createdAt    DateTime  @default(now())
+  sessions     Session[]
+  orders       Order[]
+}
+
+model Session {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+
+  @@index([userId])
+}
+
+model Category {
+  id       String    @id @default(uuid()) @db.Uuid
+  name     String    @unique
+  slug     String    @unique
+  products Product[]
+}
+
+model ImageAsset {
+  id        String    @id @default(uuid()) @db.Uuid
+  filename  String    @unique
+  mime      String
+  bytes     Bytes
+  width     Int
+  height    Int
+  createdAt DateTime  @default(now())
+  products  Product[]
+}
+
+model Product {
+  id           String      @id @default(uuid()) @db.Uuid
+  name         String
+  description  String
+  priceCents   Int
+  stock        Int
+  categoryId   String      @db.Uuid
+  category     Category    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  imageId      String?     @db.Uuid
+  image        ImageAsset? @relation(fields: [imageId], references: [id], onDelete: SetNull)
+  illustration String      @default("headphones")
+  active       Boolean     @default(true)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  items        OrderItem[]
+
+  @@index([categoryId, active])
+}
+
+model Order {
+  id          String      @id @default(uuid()) @db.Uuid
+  userId      String      @db.Uuid
+  user        User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  clientKey   String      @db.Uuid
+  fingerprint String
+  status      OrderStatus @default(NEW)
+  totalCents  Int
+  recipient   String
+  phone       String
+  address     String
+  createdAt   DateTime    @default(now())
+  items       OrderItem[]
+
+  @@unique([userId, clientKey])
+  @@index([userId, createdAt])
+}
+
+model OrderItem {
+  id         String  @id @default(uuid()) @db.Uuid
+  orderId    String  @db.Uuid
+  order      Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId  String  @db.Uuid
+  product    Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+  name       String
+  quantity   Int
+  priceCents Int
+
+  @@unique([orderId, productId])
+}

@@ -1,0 +1,53 @@
+{
+  "name": "hexlet-internet-shop-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "setup:local": "node scripts/setup-local.js",
+    "db:local": "node scripts/local-db.js",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "db:seed": "node prisma/seed.js",
+    "test": "node scripts/run-tests.js",
+    "test:unit": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand tests/unit",
+    "test:integration": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand tests/integration",
+    "test:smoke": "node scripts/smoke.js",
+    "test:browser": "node scripts/browser-test.js",
+    "check": "node scripts/check.js",
+    "launch": "node scripts/launch-local.js"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "argon2": "0.44.0",
+    "cors": "2.8.6",
+    "dotenv": "17.2.3",
+    "express": "5.1.0",
+    "express-rate-limit": "8.7.5",
+    "helmet": "8.1.0",
+    "jsonwebtoken": "9.0.2",
+    "multer": "2.5.0",
+    "pg": "8.16.3",
+    "sharp": "0.35.6",
+    "zod": "4.6.7"
+  },
+  "overrides": {
+    "effect": "3.22.1",
+    "glob": "15.0.3",
+    "minimatch": "11.0.12"
+  },
+  "devDependencies": {
+    "embedded-postgres": "17.6.0-beta.15",
+    "jest": "30.5.2",
+    "playwright-core": "1.65.2",
+    "prettier": "3.10.2",
+    "prisma": "7.10.1",
+    "supertest": "7.1.4"
+  }
+}
