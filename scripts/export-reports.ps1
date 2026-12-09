@@ -46,6 +46,22 @@ try {
                 $tableLayout += [pscustomobject]@{caption=$table.Title; captionPage=$caption.Information(3); rows=$rows; leftIndentPoints=$table.Rows.LeftIndent; cellPaddingPoints=$table.LeftPadding; pageLeftPoints=$document.PageSetup.LeftMargin; firstBodyTextX=$bodyTextX}
             }
             $tableLayout | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $layoutPath ($file.BaseName+'.json')) -Encoding UTF8
+            $figureLayout = @()
+            foreach ($picture in $document.InlineShapes) {
+                $imageRange=$picture.Range.Paragraphs.Item(1).Range
+                $captionRange=$document.Range($imageRange.End,$document.Content.End).Paragraphs.Item(1).Range
+                $noteRange=$document.Range($captionRange.End,$document.Content.End).Paragraphs.Item(1).Range
+                $figureLayout += [pscustomobject]@{
+                    caption=$captionRange.Text.Trim()
+                    note=$noteRange.Text.Trim()
+                    imagePage=$picture.Range.Information(3)
+                    captionStartPage=$document.Range($captionRange.Start,($captionRange.Start+1)).Information(3)
+                    captionEndPage=$document.Range(($captionRange.End-1),$captionRange.End).Information(3)
+                    noteStartPage=$document.Range($noteRange.Start,($noteRange.Start+1)).Information(3)
+                    noteEndPage=$document.Range(($noteRange.End-1),$noteRange.End).Information(3)
+                }
+            }
+            $figureLayout | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $layoutPath ($file.BaseName+'.figures.json')) -Encoding UTF8
             $document.Save()
             Copy-Item -LiteralPath $temporaryDocx -Destination $file.FullName -Force
             $pages = @()

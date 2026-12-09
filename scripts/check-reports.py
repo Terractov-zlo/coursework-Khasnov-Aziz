@@ -34,7 +34,8 @@ for path in DOCS.glob('*.docx'):
     text='\n'.join(p.text for p in d.paragraphs)+'\n'+'\n'.join(c.text for t in d.tables for r in t.rows for c in r.cells)
     assert not any(chr(c) in text for c in [8211,8212,8213])
     images=0
-    for p in d.paragraphs:
+    figure_groups=[]
+    for pi,p in enumerate(d.paragraphs):
         for blip,extent in zip(p._p.xpath('.//a:blip'),p._p.xpath('.//wp:extent')):
             part=d.part.related_parts[blip.get(qn('r:embed'))]
             with Image.open(BytesIO(part.blob)) as im:w,h=im.size
@@ -42,6 +43,18 @@ for path in DOCS.glob('*.docx'):
             assert abs(actual/(w/h)-1)<.002
             assert int(extent.get('cx'))<=s.page_width-s.left_margin-s.right_margin+100
             images+=1
+            caption=d.paragraphs[pi+1];note=d.paragraphs[pi+2]
+            assert caption.text.startswith(f'Рисунок {images} - ')
+            assert note.text.startswith('Примечание - составлено автором ')
+            assert all(x.alignment==1 and paragraph_value(x,'first_line_indent',0)==0 for x in [p,caption,note])
+            assert p.paragraph_format.keep_with_next and caption.paragraph_format.keep_with_next
+            assert paragraph_value(note,'keep_together',False)
+            assert all(run_font_value(r,x,'size').pt==12 for x in [caption,note] for r in x.runs)
+            figure_groups.append((caption.text,note.text))
+    figure_layout=json.loads((ROOT/'.local/report-layout'/(path.stem+'.figures.json')).read_text(encoding='utf-8-sig'))
+    assert len(figure_layout)==images
+    for layout in figure_layout:
+        assert len({layout[k] for k in ['imagePage','captionStartPage','captionEndPage','noteStartPage','noteEndPage']})==1,('Figure, caption and source note must share one page',layout['caption'])
     table_groups={}
     for table in d.tables:
         caption=table._tbl.tblPr.find(qn('w:tblCaption')).get(qn('w:val'))
@@ -85,6 +98,9 @@ for path in DOCS.glob('*.docx'):
         if layout['caption'].startswith('Продолжение'):assert len(layout['rows'])>=5
     wp=json.loads(path.with_suffix('.pages.json').read_text(encoding='utf-8-sig'))
     pdf=PdfReader(path.with_suffix('.pdf'));pdftext='\n'.join(p.extract_text() for p in pdf.pages)
+    pdf_pages=[' '.join(p.extract_text().split()) for p in pdf.pages]
+    for caption,note in figure_groups:
+        assert any(' '.join(caption.split()) in page and ' '.join(note.split()) in page for page in pdf_pages),('PDF figure caption and note separated',caption)
     assert not any(chr(c) in pdftext for c in [8211,8212,8213])
     assert all(near(float(p.mediabox.width)/72*2.54,21) and near(float(p.mediabox.height)/72*2.54,29.7) for p in pdf.pages)
     assert sum(len(p.images) for p in pdf.pages)==images
@@ -101,7 +117,7 @@ for path in DOCS.glob('*.docx'):
         assert all(t.startswith('ПРИЛОЖЕНИЕ ') for t in actual_heads[-2:])
         assert [p.text for p in d.paragraphs if p.text.strip()][-1].startswith('Примечание.')
     else:assert 3<=len(wp)<=5 and 3<=len(pdf.pages)<=5
-    results.append({'file':path.name,'wordPages':len(wp),'pdfPages':len(pdf.pages),'images':images,'tableFragments':len(d.tables),'tables':'Reference photo: normal TNR 11 headings; italic column numbers; continuation with column numbers only; merged source note only in final fragment; black 0.5 pt borders; 16.5 cm width; captions and complete rows kept together','appendices':'after sources at the end' if course else 'not required in brief practice report','format':'A4 portrait, 3/1.5/2/2 cm; TNR 12; single; first line 1.25 cm','longDashes':0,'imageAspectRatio':'preserved'})
+    results.append({'file':path.name,'wordPages':len(wp),'pdfPages':len(pdf.pages),'images':images,'figures':'Reference photo: centred image, numbered caption below, source note below caption; TNR 12; entire group on one page in Word and PDF','tableFragments':len(d.tables),'tables':'Reference photo: normal TNR 11 headings; italic column numbers; continuation with column numbers only; merged source note only in final fragment; black 0.5 pt borders; 16.5 cm width; captions and complete rows kept together','appendices':'after sources at the end' if course else 'not required in brief practice report','format':'A4 portrait, 3/1.5/2/2 cm; TNR 12; single; first line 1.25 cm','longDashes':0,'imageAspectRatio':'preserved'})
 
 for path in DOCS.glob('*.pptx'):
     p=Presentation(path);assert len(p.slides)<=15

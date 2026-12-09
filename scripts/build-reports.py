@@ -163,12 +163,15 @@ class Report:
   for i,line in enumerate(lines):
    p=self.d.add_paragraph();p.paragraph_format.first_line_indent=Cm(0);p.paragraph_format.line_spacing=1;p.paragraph_format.space_after=Pt(0);p.paragraph_format.keep_with_next=i<len(lines)-1;r=p.add_run(line);r.font.name='Consolas';r.font.size=Pt(10)
  def fig(self,path,title,description='',height=13):
-  self.figures+=1;path=DOCS/path
+  self.figures+=1;relative=Path(path);path=DOCS/path
+  if relative.name=='er.png':source_note='составлено автором на основании модели данных проекта (prisma/schema.prisma).'
+  elif relative.name=='deployment.png':source_note='составлено автором по подготовленным файлам развёртывания проекта.'
+  else:source_note='составлено автором по материалам браузерной проверки приложения «СВОЁ».'
   with Image.open(path) as im:w,h=im.size
   scale=min(Cm(16.5)/w,Cm(height)/h)
-  p=self.d.add_paragraph();p.alignment=Align.CENTER;p.paragraph_format.first_line_indent=Cm(0);p.paragraph_format.keep_with_next=True;p.add_run().add_picture(str(path),width=int(w*scale),height=int(h*scale))
-  p=self.p(f'Рисунок {self.figures}. {title}',True,keep=bool(description));p.paragraph_format.keep_together=True;p.paragraph_format.space_after=Pt(6)
-  if description:p=self.p(description);p.paragraph_format.keep_together=True
+  p=self.d.add_paragraph();p.alignment=Align.CENTER;p.paragraph_format.first_line_indent=Cm(0);p.paragraph_format.keep_with_next=True;p.paragraph_format.space_before=Pt(6);p.paragraph_format.space_after=Pt(6);p.add_run().add_picture(str(path),width=int(w*scale),height=int(h*scale))
+  p=self.p(f'Рисунок {self.figures} - {title}',True,keep=True);p.paragraph_format.keep_together=True;p.paragraph_format.space_after=Pt(0)
+  p=self.p('Примечание - '+source_note+(' '+description if description else ''),True);p.paragraph_format.keep_together=True;p.paragraph_format.space_after=Pt(6)
  def save(self,stem):
   self.d.save(DOCS/(stem+'.docx'));return {'file':stem,'words':sum(len(p.text.split()) for p in self.d.paragraphs),'figures':self.figures,'tables':self.tables,'listings':self.listings}
 
