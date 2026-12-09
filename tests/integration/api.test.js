@@ -142,6 +142,7 @@ test('Price filters exclude higher prices', async () => {
   const r = await api.get('/api/products?max=1');
   expect(r.status).toBe(200);
   expect(r.body.data).toEqual([]);
+  expect((await api.get('/api/products?max=-1')).status).toBe(400);
 });
 test('Price sorting is numeric', async () => {
   await prisma.product.create({ data: payload({ name: 'Дешёвый', priceCents: 199 }) });

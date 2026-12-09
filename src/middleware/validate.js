@@ -47,7 +47,7 @@ export const catalogQuery = z
     category: z.string().max(60).optional(),
     sort: z.enum(['new', 'price_asc', 'price_desc', 'name']).default('new'),
     min: z.coerce.number().int().min(0).optional(),
-    max: z.coerce.number().int().max(100000000).optional(),
+    max: z.coerce.number().int().min(0).max(100000000).optional(),
     page: z.coerce.number().int().min(1).max(10000).default(1),
     limit: z.coerce.number().int().min(1).max(60).default(12),
     all: z.enum(['1']).optional(),
