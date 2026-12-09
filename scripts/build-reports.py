@@ -52,6 +52,8 @@ class Report:
  def body(self,text):
   for paragraph in text.strip().split('\n\n'):
    if paragraph.strip():self.p(paragraph.strip())
+ def note(self,text):
+  p=self.p('Примечание. '+text);p.paragraph_format.first_line_indent=Cm(0);p.paragraph_format.space_before=Pt(6);p.paragraph_format.keep_together=True
  def head(self,title,level=1,page=False):
   p=self.d.add_heading(clean(title),level);p.paragraph_format.page_break_before=page
  def cover(self,practice=False):
@@ -159,7 +161,9 @@ for i,(name,url) in enumerate(sources,1):p=r.p(f'{i}. {name}. URL: {url} Дат�
 r.p('13. Техническое задание и методические рекомендации ПМ4. ТОО «Колледж Хекслет», Алматы, 2026. Предоставленные документы.')
 r.p('14. Техническое задание на учебную практику ПМ4. Internet Shop API. ТОО «Колледж Хекслет», 192 часа, 6 семестр. Предоставленный документ.')
 r.head('ПРИЛОЖЕНИЕ А. ПРОВЕРКА И ОБНОВЛЕНИЕ',page=True);r.fig('deployment.png','Подготовленная схема Ubuntu','Схема описывает план установки; фактический сервер не предоставлен.',height=8);r.code('Smoke-проверка после выпуска',source('scripts/smoke.js'));r.body('Перед обновлением записывается SHA и создаётся резервная копия. После миграции и перезапуска проверяются главная страница, БД, каталог, вход и права. Публичный адрес отдельно проверяется через HTTPS; локальный ответ не подтверждает доступность внешнего сервера.')
+r.note('Проверка выполняется после запуска или обновления приложения. Для опубликованного экземпляра в SMOKE_BASE_URL указывается его фактический HTTPS-адрес. Успешный локальный smoke подтверждает работу только локального экземпляра и не заменяет проверку Render или Ubuntu.')
 r.head('ПРИЛОЖЕНИЕ Б. СОСТОЯНИЕ ПУБЛИКАЦИИ',page=True);r.code('Зафиксированный статус окружений',(DOCS/'deployment-status.json').read_text(encoding='utf-8'))
+r.note('В приведённом статусе local.verified относится к локальной проверке, github.pushed подтверждает отправку исходников, а github.actions содержит результат указанного прогона CI. Значение deployed: false означает, что установка на соответствующей площадке ещё не выполнена. После фактического развёртывания необходимо обновить адреса и сведения о проверке. Пароли и токены в этот файл не включаются.')
 stats=[r.save('Курсовая_Интернет_магазин_Хасанов_Азиз')]
 
 # Brief practice report: cover plus four focused pages, matching the practice assignment.
